@@ -1,0 +1,16 @@
+# OPTIONAL: creates a billable AWS load balancer.
+# Apply only for a temporary public demo and delete after use.
+apiVersion: v1
+kind: Service
+metadata:
+  name: canary-traffic-dashboard-public
+  namespace: default
+spec:
+  type: LoadBalancer
+  selector:
+    app: canary-traffic-dashboard
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
