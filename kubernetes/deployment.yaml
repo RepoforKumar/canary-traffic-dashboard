@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: canary-traffic-dashboard
+  namespace: default
+  labels:
+    app: canary-traffic-dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: canary-traffic-dashboard
+  template:
+    metadata:
+      labels:
+        app: canary-traffic-dashboard
+    spec:
+      containers:
+        - name: dashboard
+          image: 271111372906.dkr.ecr.us-west-2.amazonaws.com/canary-traffic-dashboard:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: PETCLINIC_URL
+              value: http://spring-petclinic.default.svc.cluster.local/
+            - name: POLL_INTERVAL_SECONDS
+              value: "0.5"
+            - name: REQUEST_TIMEOUT_SECONDS
+              value: "5"
+            - name: CANARY_MARKER
+              value: "CANARY VERSION: V2"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
