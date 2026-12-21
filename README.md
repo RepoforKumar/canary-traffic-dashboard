@@ -17,6 +17,22 @@ During the portfolio demo, the dashboard recorded:
 
 These are observed sample results, not a promise of an exact ratio. Weighted routing is probabilistic, so percentages vary with sample size and time.
 
+## Screenshots
+
+### Live dashboard
+
+![Live dashboard showing stable and canary traffic distribution](canary-screenshots/dashboard.webp)
+
+### Stats API
+
+![Stats endpoint returning stable, canary, and failed request counts](canary-screenshots/stats.webp)
+
+### Kubernetes Service
+
+![Kubernetes Service output showing the LoadBalancer Service used during the demo](canary-screenshots/kubernetes-service.webp)
+
+The Kubernetes screenshot records the temporary public LoadBalancer used for the demonstration. That Service was deleted after validation; the default deployment remains internal.
+
 ## Architecture
 
 ```mermaid
