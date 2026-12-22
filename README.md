@@ -144,3 +144,69 @@ Keep the ClusterIP Service for internal access. See [docs/cleanup.md](docs/clean
 ## License
 
 No license has been added yet. All rights reserved unless a license is added to this repository.
+
+## Step-by-step working method — EKS deployment
+
+The dashboard expects the Spring PetClinic service and Istio canary route to be running in the cluster first.
+
+1. **Check the cluster and target application:**
+
+   ```bash
+   kubectl config current-context
+   kubectl get pods -n default -l app=spring-petclinic
+   kubectl get svc spring-petclinic -n default
+   ```
+
+   Confirm the PetClinic service is reachable in-cluster and the v2 response contains the configured marker `CANARY VERSION: V2`.
+
+2. **Authenticate Docker to ECR and build the dashboard image.** The checked-in Deployment currently references the following image; substitute your own account, region and repository if different:
+
+   ```bash
+   aws ecr get-login-password --region us-west-2 --profile dev | docker login --username AWS --password-stdin 271111372906.dkr.ecr.us-west-2.amazonaws.com
+   docker build -t canary-traffic-dashboard:v1 .
+   docker tag canary-traffic-dashboard:v1 271111372906.dkr.ecr.us-west-2.amazonaws.com/canary-traffic-dashboard:v1
+   docker push 271111372906.dkr.ecr.us-west-2.amazonaws.com/canary-traffic-dashboard:v1
+   ```
+
+3. **Deploy the workload and internal Service:**
+
+   ```bash
+   kubectl apply -f kubernetes/deployment.yaml
+   kubectl apply -f kubernetes/service.yaml
+   kubectl rollout status deployment/canary-traffic-dashboard
+   kubectl get pods -l app=canary-traffic-dashboard
+   kubectl get svc canary-traffic-dashboard
+   ```
+
+4. **Open the dashboard locally:**
+
+   ```bash
+   kubectl port-forward svc/canary-traffic-dashboard 8080:80
+   ```
+
+   Browse to `http://localhost:8080`. In another terminal, verify the health and counters:
+
+   ```bash
+   curl -i http://localhost:8080/healthz
+   curl http://localhost:8080/stats
+   ```
+
+5. **Observe the live distribution.** Leave the dashboard running while it generates synthetic requests. Stable/canary percentages fluctuate around the configured 90/10 route; they are not guaranteed to equal exactly 90/10 in every sample.
+
+6. **Optional public demo only.** Apply `kubernetes/public-service.yaml`, wait for its external hostname, and remove it after the demo. This creates a billable AWS load balancer:
+
+   ```bash
+   kubectl apply -f kubernetes/public-service.yaml
+   kubectl get svc canary-traffic-dashboard-public
+   kubectl delete -f kubernetes/public-service.yaml
+   ```
+
+7. **Remove the dashboard when finished:**
+
+   ```bash
+   kubectl delete -f kubernetes/service.yaml
+   kubectl delete -f kubernetes/deployment.yaml
+   ```
+
+Keep the public Service optional; the default design uses an internal ClusterIP Service. See [docs/deployment-guide.md](docs/deployment-guide.md) and [docs/cleanup.md](docs/cleanup.md) for additional details.
+
